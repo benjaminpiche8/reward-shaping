@@ -1,11 +1,13 @@
-import numpy as np
 import gymnasium as gym
-from gymnasium import spaces
+import numpy as np
 import matplotlib.pyplot as plt
+from gymnasium import spaces
+
+from .visualization import draw_grid
 
 
 class GridWorld(gym.Env):
-    """Grid size x size. The agent must reach the n_goals squares in order"""
+    """Grid size x size. The agent must reach the n_goals squares in order."""
 
     def __init__(self, size=5, n_goals=2, max_steps=100, layout_seed=0):
         super().__init__()
@@ -13,18 +15,18 @@ class GridWorld(gym.Env):
         self.n_goals = n_goals
         self.max_steps = max_steps
 
-        # Starting Positions and objectives 
+        # Starting position and goals
         rng = np.random.default_rng(layout_seed)
         cells = rng.choice(size * size, size=n_goals + 1, replace=False)
         positions = [(int(c // size), int(c % size)) for c in cells]
         self.start = positions[0]
         self.goals = positions[1:]
 
-        # 4 actions : 0 = north, 1 = east, 2 = south, 3 = west
+        # 4 actions: 0 = north, 1 = east, 2 = south, 3 = west
         self.action_space = spaces.Discrete(4)
         self.moves = {0: (-1, 0), 1: (0, 1), 2: (1, 0), 3: (0, -1)}
 
-        # Observations
+        # Observation = (agent position, index of the current goal)
         self.observation_space = spaces.Discrete(size * size * n_goals)
 
     def _get_obs(self):
@@ -35,15 +37,15 @@ class GridWorld(gym.Env):
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
         self.agent = self.start
-        self.next_goal = 0      # index of the goal
+        self.next_goal = 0  
         self.t = 0
         return self._get_obs(), {}
 
     # ------------------------------------------------------------------
-    # REWARD : to adapt 
+    # REWARD: override this method in a subclass to change the experiment
     # ------------------------------------------------------------------
     def compute_reward(self, old_pos, new_pos, goal_reached):
-        """+1 for each reached goal (sparse reward)"""
+        """+1 for each goal reached, 0 otherwise (sparse reward)."""
         return 1.0 if goal_reached else 0.0
 
     def step(self, action):
@@ -67,17 +69,6 @@ class GridWorld(gym.Env):
 
     def render(self):
         fig, ax = plt.subplots(figsize=(4, 4))
-        ax.set_xlim(0, self.size)
-        ax.set_ylim(self.size, 0)
-        ax.set_aspect("equal")
-        ax.set_xticks(range(self.size + 1))
-        ax.set_yticks(range(self.size + 1))
-        ax.grid(True)
-        ax.tick_params(labelbottom=False, labelleft=False)
-        for i, (r, c) in enumerate(self.goals):
-            color = "lightgray" if i < self.next_goal else "tab:green"
-            ax.add_patch(plt.Rectangle((c, r), 1, 1, color=color))
-            ax.text(c + 0.5, r + 0.5, str(i + 1), ha="center", va="center", fontsize=14)
-        ax.add_patch(plt.Circle((self.agent[1] + 0.5, self.agent[0] + 0.5), 0.3, color="tab:red"))
-        ax.set_title(f"pas {self.t} | objectifs atteints : {self.next_goal}/{self.n_goals}")
+        draw_grid(ax, self, self.agent, self.next_goal,
+                  f"step {self.t} | goals reached: {self.next_goal}/{self.n_goals}")
         plt.show()
