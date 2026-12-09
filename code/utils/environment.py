@@ -9,7 +9,7 @@ from .visualization import draw_grid
 class GridWorld(gym.Env):
     """Grid size x size. The agent must reach the n_goals squares in order."""
 
-    def __init__(self, size=5, n_goals=2, max_steps=100, layout_seed=0):
+    def __init__(self, size=5, n_goals=2, max_steps=200, layout_seed=0):
         super().__init__()
         self.size = size
         self.n_goals = n_goals
