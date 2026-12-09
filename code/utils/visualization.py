@@ -82,3 +82,42 @@ def animate_episode(env, states, interval=400, save_gif=None):
     if save_gif:
         anim.save(save_gif, writer=PillowWriter(fps=1000 / interval))
     return HTML(anim.to_jshtml())
+
+
+def plot_potential(env, next_goals=(0, 1)):
+    fig, axes = plt.subplots(1, len(next_goals), figsize=(5 * len(next_goals), 4))
+    for ax, k in zip(np.atleast_1d(axes), next_goals):
+        phi = np.array([[env.potential((r, c), k) for c in range(env.size)] for r in range(env.size)])
+        im = ax.imshow(phi, cmap="viridis")
+        for i, (row, col) in enumerate(env.goals[k:], start=k):
+            ax.text(col, row, str(i + 1), ha="center", va="center", color="white", fontsize=11, fontweight="bold")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.set_title(f"phi(s) when heading to goal {k + 1}")
+        fig.colorbar(im, ax=ax)
+    plt.tight_layout()
+    plt.show()
+
+
+
+def plot_policy(env, Q, next_goal=0, states=None, title=""):
+    fig, ax = plt.subplots(figsize=(6, 6))
+    leg_start = env.start if next_goal == 0 else env.goals[next_goal - 1]
+    draw_grid(ax, env, leg_start, next_goal, title)
+    best = Q >= Q.max(axis=1, keepdims=True) - 1e-6
+    x, y, u, v = [], [], [], []
+    for row in range(env.size):
+        for col in range(env.size):
+            if (row, col) == env.goals[next_goal]:
+                continue
+            s = (next_goal * env.size + row) * env.size + col
+            for a in np.flatnonzero(best[s]):
+                d_row, d_col = env.moves[a]
+                x.append(col + 0.5); y.append(row + 0.5); u.append(0.4 * d_col); v.append(0.4 * d_row)
+    ax.quiver(x, y, u, v, angles="xy", scale_units="xy", scale=1, color="tab:blue", width=0.004)
+    if states is not None:
+        route = [pos for pos, k, _ in states if k == next_goal]
+        if states[-1][1] > next_goal:
+            route.append(env.goals[next_goal])
+        ax.plot([c + 0.5 for _, c in route], [r + 0.5 for r, _ in route], color="tab:red", lw=3, alpha=0.6)
+    plt.show()
