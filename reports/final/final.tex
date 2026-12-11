@@ -1,0 +1,132 @@
+\documentclass{article}
+
+\usepackage[main, final]{neurips_2026}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+
+\title{Report: Potential-based Shaping Rewards Educational Notebook}
+
+\author{
+  Thibaud Chasteauneuf \\ Polytechnique Montréal \\ thibaud.chasteauneuf@etud.polymtl.ca
+  \And
+  Laurence Corbeil \\ Polytechnique Montréal \\ laurence.corbeil@etud.polymtl.ca
+  \And
+  Vincent Lachapelle \\ Polytechnique Montréal \\ vincent.lachapelle-2@etud.polymtl.ca
+  \And
+  Benjamin Piché \\ Polytechnique Montréal \\ benjamin.piche@etud.polymtl.ca
+}
+
+\begin{document}
+
+\maketitle
+
+\section*{GitHub Repository}
+
+You will find the source code of this project in \href{https://github.com/benjaminpiche8/reward-shaping}{this GitHub repository}. The educational notebook specifically can be found under \href{https://github.com/benjaminpiche8/reward-shaping/blob/master/code/notebooks/reward_shaping.ipynb}{\texttt{code/notebooks/reward\_shaping.ipynb}}.
+
+\section*{Problem Definition and Motivation}
+
+Many reinforcement learning (RL) algorithms struggle to converge in Markov Decision Processes (MDPs) where rewards are sparse. Such settings arise naturally in many RL applications. For instance, in a two-player game, the reward function could simply assign a value of $\pm 1$ upon reaching a terminal state, indicating either a win or a loss for the agent. In such a scenario, the agent receives little feedback throughout an episode, and the reward signal may take a considerable amount of time to propagate across the state-action space. This phenomenon can significantly slow down learning.
+
+This issue becomes particularly relevant in the context of deep reinforcement learning (DRL), where neural networks are used to approximate value functions or represent policies. The large number of interactions with the environment typically required to train these networks can make learning computationally expensive, especially when informative rewards are rarely encountered. This is also relevant when using RL to fine-tune pretrained models, such as recurrent neural networks (RNNs) for sequence generation. Improving sample efficiency has therefore become a major research objective in the field, motivating the development of methods that facilitate learning by exploiting prior knowledge of the task.
+
+Reward shaping aims to mitigate this problem. Its concept is deceptively simple: it introduces additional rewards within the environment based on expert knowledge, making them less sparse. However, many challenges emerge from this simple concept. How can you safely introduce new rewards without causing unwanted behaviors in the agent? Can you prove that the optimal policy found in the enriched environment would remain optimal in the original environment? Is there a way to create a good shaping reward function without expert knowledge about the environment?
+
+The objective of this project is to explore these questions through the development of an educational notebook. By combining theoretical explanations with practical experiments in a controlled environment, the notebook aims to provide an intuitive understanding of the mechanisms underlying reward shaping, its theoretical guarantees, and its limitations.
+
+\section*{Summary of Prior Work}
+
+Although the concept of reward shaping predates their work, \citet{ng1999} established a theoretical foundation for its application in RL. Motivated by the limitations of earlier shaping approaches, which could inadvertently alter the optimal policy of the original MDP, the authors introduced the concept of potential-based reward shaping. They demonstrated that, in the absence of additional assumptions about the MDP, this form of reward transformation is both necessary and sufficient to guarantee policy invariance.
+
+Their work was subsequently extended by several contributors, who investigated the theoretical properties of potential-based reward shaping under different RL settings. More recently, \citet{grzes2017} revisited the policy invariance guarantee in the context of episodic tasks, demonstrating that the potential of a state must be set to zero whenever a learning trajectory terminates in that state to guarantee policy invariance in the general case. He then extended this analysis to both model-free and model-based RL approaches. In the latter case, he established less restrictive conditions on the potential function under which shaping rewards can guide exploration while preserving the theoretical guarantees of model-based algorithms. His work thus provides a more unified theoretical framework for the application of potential-based reward shaping across different RL paradigms.
+
+Beyond the theoretical guarantees of potential-based reward shaping, \citet{laud2003} investigate the mechanisms through which shaping rewards accelerate learning. They introduce the concept of a reward horizon, which characterizes the number of successive decisions an agent must make before obtaining sufficiently informative feedback to identify an optimal action. Through the analysis of a learning algorithm specifically designed to exploit this concept, the authors establish an exponential dependence of its learning complexity on the reward horizon. From this perspective, reward shaping can be viewed as a means of artificially reducing the reward horizon by providing earlier and more informative feedback to the agent. The authors further support this interpretation through empirical experiments demonstrating that reducing the reward horizon significantly accelerates learning in standard Q-learning.
+
+Finding the right reward shaping potential is hard. Several approaches have been proposed to reduce the reliance on expert knowledge in this process. For instance, \citet{grzes2010} investigate how a potential function can be learned online, allowing shaping rewards to be progressively refined as the agent acquires knowledge of its environment. Similarly, \citet{brys2015} propose constructing potential functions from demonstrations, providing a means of incorporating prior knowledge into the learning process without requiring these demonstrations to be optimal. Complementing these contributions, \citet{devlin2012} extend the policy invariance guarantee established by \citet{ng1999} to potential functions that evolve throughout learning. Together, these contributions broaden the applicability of potential-based reward shaping to environments for which an informative potential function cannot easily be defined beforehand.
+
+A more recent approach to the automated construction of shaping rewards in DRL is explored by \citet{yin2025}, who leverage constraint programming (CP) to incorporate expert knowledge into the learning process. While translating domain-specific knowledge into an informative potential function can be challenging, expressing the desired properties of a solution as a set of constraints is often more intuitive. The proposed approach exploits the reasoning capabilities of a CP solver, combined with belief propagation, to estimate the expected number of constraint violations associated with possible future trajectories. The variation of this expectation between consecutive states is then used to construct a shaping reward. The authors demonstrate the effectiveness of this approach in the context of fine-tuning a pretrained RNN for music generation, where the objective is to generate melodies that respect predefined musical rules while preserving the style learned during pretraining. Their experimental results demonstrate faster convergence, better constraint satisfaction, and improved generalization to longer sequences. This paper is co-authored by a professor from Polytechnique Montréal, whose work is a strong motivation for pursuing this project.
+
+Although reward shaping provides an effective means of incorporating prior knowledge into the learning process, it is not the only approach to doing so. In particular, \citet{wiewiora2003} demonstrate that, under certain conditions, potential-based reward shaping and Q-value initialization are mathematically equivalent. Rather than modifying the reward function of the original MDP, the same benefits can be obtained by initializing the agent's Q-values according to the potential function. This result provides an alternative to reward shaping and illustrates how prior knowledge of the environment can be exploited through different mechanisms to improve learning efficiency.
+
+\section*{Our Contributions}
+
+For this project, we developed an educational notebook on reward shaping. To illustrate the benefits and limitations of this concept, the notebook considers a sequential-goal \textit{GridWorld} environment in which an agent must reach multiple goals in a predetermined order within a single episode. This environment provides a simple and intuitive setting in which to study the effects of sparse rewards on learning. Introducing shaping rewards into the environment then provides more informative feedback between successive goals, thereby accelerating learning. However, poorly designed shaping rewards may also encourage unintended behaviors, such as repeatedly executing actions that yield additional rewards without contributing to the completion of the task. This notebook is organized into seven distinct sections:
+
+\begin{enumerate}
+    \item Setting up a simple environment and showing how sparse rewards can slow the RL agent's convergence.
+    \item Adding rewards naively to the environment to observe the changes in the agent's behavior.
+    \item Exposing potential-based reward shaping as a means to guarantee policy invariance.
+    \item Creating a potential-based reward shaping function to accelerate the convergence of Q-Learning.
+    \item Demonstrating policy invariance of potential-based reward shaping functions by comparing the Q-value obtained previously with the optimal Q-value obtained through a model-base approach.
+    \item Exposing how constrained programming can create useful potential-based functions with less expert knowledge about the environment.
+    \item Introducing another RL method equivalent to reward shaping, Q-value initialization.
+\end{enumerate}
+
+These sections were organized to ensure a gradual introduction of the underlying concepts, allowing each section to build upon the theoretical and practical notions introduced in the previous ones.
+
+The environment \textit{GridWorld} is implemented as a simple deterministic environment using the Gymnasium library. Both the dimensions of the grid and the number of goals are configurable, allowing us to investigate the effects of different reward functions on learning under varying levels of task complexity. Each state is represented by \(s=(row, col, k)\), where \(row\) and \(col\) describe the agent's position within the grid, and \(k\) denotes the index of the next goal to be reached. The action space consists of four possible movements corresponding to the cardinal directions. Actions that would lead the agent outside the grid leave its position unchanged instead. The agent receives a reward of \(+1\) whenever it reaches the next required goal and a reward of \(0\) otherwise, resulting in a sparse reward distribution. An episode terminates once all goals have been reached in the prescribed order. During training, episodes are truncated after 200 steps, and the Q-learning algorithm uses a discount factor of \(\gamma=0.99\).
+
+We then use the original reward function to illustrate the difficulties encountered by Q-learning in environments with sparse rewards. In a $5 \times 5$ grid containing three goals, the greedy policy obtained after 100 training episodes successfully reaches all three goals in only six steps. However, in a $20 \times 20$ grid containing ten goals, the greedy policy obtained after 2000 training episodes reaches only eight goals before exhausting the 200-step limit, even though the optimal solution only needs 124 steps. This illustrates how increasing the complexity of the environment can significantly hinder learning in the presence of sparse rewards. Between successive goals, the agent receives no immediate feedback on its actions, even when they bring it closer to the next required goal. 
+
+Next, we investigate the effects of introducing additional rewards that provide feedback on the agent's intermediate actions. We first introduce a naive shaping reward function that provides the agent with a bonus of \(0.1\) whenever an action reduces its Manhattan distance to the next required goal without reaching it. This modified MPD is implemented through the \textit{GridWorldNaiveShaping} class. Upon reaching that goal, the agent still receives the original reward of \(1\). However, since moving away from the goal is not penalized, the agent can exploit this reward function by repeatedly moving back and forth between two adjacent cells, accumulating shaping rewards without making progress toward completing the task. This behavior is observed in the example presented in the notebook: between steps 104 and 200, the cumulative reward increases from \(17.6\) to \(22.4\), while the number of goals reached remains unchanged, sitting at eight out of ten. This example illustrates how a poorly designed shaping reward function can alter the objective of the original MDP, encouraging behaviors that are detrimental to the completion of the task.
+
+To address the limitations of naive reward shaping, we introduce the theoretical framework established by \citet{ng1999}. Their work proves the necessary and sufficient conditions of potential-based function under which a reward transformation preserves the optimal policy of the original MDP, without additional assumptions about its dynamics. In the notebook, we revisit their proofs adapting the mathematical formalism to remain consistent with the notation and theoretical concepts introduced throughout the course. Let \(R(x,a,x')\) denote the original reward function and let \(\Phi(x)\) denote a potential function assigning a scalar value to each state \(x\). The shaped reward function is then defined as
+
+\[R'(x,a,x') = R(x,a,x') + \gamma\Phi(x') - \Phi(x)\]
+
+The additional reward therefore corresponds to the discounted difference in potential between two consecutive states. This formulation allows prior knowledge of the environment to be incorporated into the reward function while preserving the optimality of the policies of the original MDP, under the conditions established by the theorem.
+
+To illustrate the practical application of potential-based reward shaping, we introduce a modified version of the environment, \textit{GridWorldPotentialShaping}, in which the potential function is defined as \(\Phi(x)=-0.1D(x)\), where \(D(x)\) denotes the sum of the Manhattan distance from the agent's current position to the next required goal and the Manhattan distances between all successive remaining goals. This quantity represents the minimum remaining distance the agent must travel to complete the task. The potential therefore increases as the agent progresses toward completing the sequence of goals, reaching zero when all goals have been visited. We then evaluate the performance of the agent under this shaped reward function and compare it with that obtained using the original reward distribution and the naive shaped reward distribution. For the experimental comparison, we run Q-learning for 8000 episodes for each reward function, using the same grid layout and hyperparameters. In the notebook examples, the moving average of goals reached approaches ten way earlier with potentiel-based shaping than with sparse rewards. We use value iteration on the original \textit{GridWorld} environment as a reference for evaluating the learned routes. The greedy rollout learned with potential-based shaping reaches all ten goals in 124 steps, which matches the value-iteration reference from the initial. The sparse reward rollout finishes in 134 steps, while the naive shaping rollout reaches the 200-step limit before completing the task.
+
+The notebook then tests the policy invariance guarantee of potential-based reward by using value iteration to compute the optimal action-value functions associated with the original MDP. We showed that subtracting the state potential \(\Phi(x)\) from the original optimal action-value function yields a fixed point of the shaped Bellman optimality operator, establishing the relationship:
+
+\[Q_{M'}^{*}(x,a)=Q_M^{*}(x,a)-\Phi(x)\]
+
+We then empirically compute the difference between both terms in the equation, and show that it is very close to zero. We also compare every action chosen by the optimal policy from both MDPs for every state and show that they are identical.
+
+The construction of our potential function relies on prior knowledge of the goal locations and the dynamics of the environment. However, in more complex environments, defining an informative potential function by hand may not be straightforward. The notebook therefore introduces constraint programming as an alternative approach to constructing shaping rewards. In the context of sequence generation, the desired properties of the completed sequence are expressed as a set of constraints, and a CP solver estimates the expected number of violations associated with possible completions of a partial sequence. The variation of this expectation between consecutive states can then be used to construct a shaping reward, providing informative feedback before the sequence is fully generated.
+
+Finally, we discuss how, under suitable conditions, initializing the Q-values using the same potential function can reproduce the effects of potential-based reward shaping without modifying the original reward function. Drawing on the results established by \citet{wiewiora2003}, we explain how both approaches lead to equivalent learning dynamics when using common action-selection policies, such as the \(\epsilon\)-greedy policy. This equivalence concludes the notebook by illustrating that reward shaping is part of a broader approach to improving learning efficiency through the incorporation of prior expert knowledge into the learning process.
+
+\section*{Conclusions}
+
+Throughout this project, we explored the benefits and limitations of reward shaping in the context of a sequential-goal RL task. Our initial experiments demonstrated that naive reward shaping can accelerate early learning by providing informative feedback between successive goals. However, the agent also learned to exploit the additional rewards by repeatedly moving back and forth between adjacent cells. As a result, its cumulative reward continued to increase without further progress toward completing the task. This observation highlights the importance of evaluating the agent's performance with respect to the original objective rather than solely relying on the cumulative reward obtained during training.
+
+Potential-based reward shaping provides a theoretically proven solution to this problem. By defining a potential function based on the remaining distance required to visit all goals, we were able to guide the agent toward desirable states while preserving the optimal policy of the original MDP. The agent learned to complete the task earlier in training than when using the original sparse reward function. After training, its greedy policy successfully reached all ten goals in 124 steps, matching the optimal solution obtained through value iteration. While the theoretical policy invariance guarantee establishes that the shaping function preserves the optimal actions of the original task, our experiments illustrate how it can also facilitate their discovery through Q-learning.
+
+Nevertheless, our experimental analysis remains limited to a single grid layout and goal sequence. Repeating these experiments across different grid layouts, goal sequences, and random seeds would allow us to better assess the consistency and robustness of the observed improvements. A more comprehensive comparison of the different approaches could be conducted using additional performance metrics beyond the expected return and the number of episodes required for convergence. Furthermore, the construction of our potential function relies on explicit knowledge of the goal locations and the dynamics of the environment. An interesting direction for improving our notebook would therefore be to investigate more closely how constraint programming can facilitate the construction of informative potential functions in environments where such functions are difficult to define manually, by incorporating practical examples and experiments rather than limiting the discussion to a conceptual introduction.
+
+Ultimately, this project illustrates that the effectiveness of reward shaping depends not only on the theoretical properties of the shaping function but also on its ability to exploit relevant prior knowledge of the task. The design of shaping rewards can therefore be viewed as part of a broader challenge in RL: determining how existing knowledge of an environment can be leveraged to improve learning efficiency.
+
+\section*{Individual Contributions}
+
+We consider each member to have contributed to the project in equal proportions. Listed below are the specific contributions of each individual.
+
+\begin{itemize}
+    \item Thibaud Chasteauneuf: contributed the setup of the textif{GridWorld} environment and initial demonstrations of the sparse rewards and the naive approach to reward shaping. Contributed a thorough review of the report with edits to improve quality.
+    \item Laurence Corbeil: contributed a thorough review of the entire notebook and much of the markdown explanations, specifically for the environment setup and the demonstrations of the sparse rewards and naive approach to reward shaping. Contributed to writing the report ("Our Contributions" and "Conclusions").
+    \item Vincent Lachapelle: suggested and developed the initial research direction for the project. Contributed the proof of policy invariance under reward shaping in the notebook, and the constrained programming approach. Contributed to writing the report ("Summary of Prior Work" and "Our Contributions") and also conducted a thorough review of the report with edits to improve quality.
+    \item Benjamin Piché: set up the repository and the project. Contributed the experimental potential-based shaping rewards segment of the notebook and the practical policy invariance demonstration. Contributed to writing the report ("Problem Definition and Motivation").
+\end{itemize}
+
+\section*{Meetings with the Teaching Staff}
+
+Complying with the requirement of having two mandatory meetings with the teaching staff before handing in the project, we participated in the following feedback sessions:
+
+\begin{itemize}
+    \item November 13\textsuperscript{th} (1:30-1:50): discussed potential-based reward functions and reward shaping with constrained programming as a potential research direction (with Thomas).
+    \item November 27\textsuperscript{th} (12:10-12:30): validated the proposal, discussed next steps towards executing the project (with Thomas).
+\end{itemize}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
