@@ -93,7 +93,7 @@ def plot_potential(env, next_goals=(0, 1)):
             ax.text(col, row, str(i + 1), ha="center", va="center", color="white", fontsize=11, fontweight="bold")
         ax.set_xticks([])
         ax.set_yticks([])
-        ax.set_title(f"phi(s) when heading to goal {k + 1}")
+        ax.set_title(f"phi(x) when heading to goal {k + 1}")
         fig.colorbar(im, ax=ax)
     plt.tight_layout()
     plt.show()
